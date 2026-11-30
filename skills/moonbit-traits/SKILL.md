@@ -20,6 +20,8 @@ This document explores how to write effective, idiomatic traits under these cons
 
 ## Current syntax baseline
 
+Examples were checked against MoonBit 1.0 RC1 (`moonc v1.0.0-rc1+3c0520448`). Some examples use domain types defined by the surrounding application.
+
 In MoonBit v0.10+, trait and impl entries use the `fn` keyword:
 
 ```moonbit
@@ -31,6 +33,20 @@ impl I for Int with fn f(_) {}
 ```
 
 Old examples without `fn` may still appear in legacy code, but new guidance should use the `fn` form.
+
+Traits can provide default implementations. Mark the declaration with `= _` and define the implementation in the trait's package:
+
+```moonbit
+trait Resettable {
+  fn reset(Self) -> Unit = _
+}
+
+impl Resettable with fn reset(_) {}
+
+impl Resettable for Int32
+```
+
+Call implementations with `Trait::method(value)`. To expose a trait method through dot syntax on a concrete type, attach it using `extend Type with Trait::{method}`.
 
 ## Understanding the constraints
 
@@ -75,6 +91,8 @@ impl[A] Poly for Array[A] with fn[X] f(self, x : X) {
 }
 ```
 
+A trait with a polymorphic method cannot be used as a trait object (`&Trait`). Use a generic bound such as `T : Logger` to call the polymorphic method.
+
 ### Good uses
 
 - Generic sinks/loggers/builders: `fn[X : Show] write(Self, X) -> Unit`
@@ -111,26 +129,24 @@ trait Monoid {
   fn combine(Self, Self) -> Self
 }
 
-trait Ord {
-  fn compare(Self, Self) -> Ordering
-}
-
 trait Semigroup {
   fn append(Self, Self) -> Self
 }
 ```
 
-This is ideal for **algebraic structures** where operations close over a single type. Mathematical traits (groups, rings, lattices) and comparison traits fit perfectly.
+This is ideal for **algebraic structures** where operations close over a single type. Mathematical traits (groups, rings, lattices) fit this pattern. For ordering, use the core `Compare` trait, whose comparison returns `Int32`.
 
 ### Builder pattern variant
 
 Fluent builders are a natural application of `Self -> Self` chains:
 
 ```moonbit
+struct BuildOutput { name : String }
+
 trait Builder {
   fn with_name(Self, String) -> Self
   fn with_size(Self, Int) -> Self
-  fn build(Self) -> Result
+  fn build(Self) -> Result[BuildOutput, String]
 }
 ```
 
@@ -145,7 +161,7 @@ Each method returns `Self`, enabling chained calls while remaining fully type-sa
 
 ## Pattern 2: fixed-type projections
 
-When a trait needs to produce or consume a value of a type other than `Self`, fix that type to a concrete, domain-appropriate type.
+When a trait needs to produce or consume a value of a type other than `Self`, fix that type to a concrete, domain-appropriate type. To use `@json.Json`, import `moonbitlang/core/json` in `moon.pkg`.
 
 ```moonbit
 trait Show {
@@ -157,7 +173,7 @@ trait Hash {
 }
 
 trait ToJson {
-  fn to_json(Self) -> JsonValue
+  fn to_json(Self) -> @json.Json
 }
 
 trait ToBytes {
@@ -175,7 +191,7 @@ The key insight: if you would write `trait Show[T] { fn show(Self) -> T }` and t
 
 The choice of target type matters. Prefer types that are:
 
-- **Rich enough** to encode all cases: `JsonValue` (a sum type) is far more useful as a serialization target than `String`
+- **Rich enough** to encode all cases: `@json.Json` (a sum type) is far more useful as a serialization target than `String`
 - **Standardized** within your codebase: pick one canonical representation for bytes, one for JSON, etc.
 - **Composable**: `Bytes` can be concatenated; `Int` (for hashing) can be combined
 
@@ -251,7 +267,13 @@ trait IntFoldable {
 
 ## Pattern 5: callback-based iteration (CPS style)
 
-Without associated types, you still cannot write a generic pull-based `Iterator` trait. The workaround is to push values into callbacks instead of pulling them out.
+A single iterator trait cannot let each implementation choose its own element type. When the element type is fixed, return a standard `Iter[T]` with a concrete `T`. For push-based sources, expose callbacks or folds.
+
+```moonbit
+trait CharIterable {
+  fn iter(Self) -> Iter[Char]
+}
+```
 
 ### Problem
 
@@ -360,7 +382,7 @@ When you need a multi-parameter relationship like `Convert[T]`, decompose it int
 trait ToInt    { fn to_int(Self) -> Int }
 trait ToFloat  { fn to_float(Self) -> Double }
 trait ToString { fn to_string(Self) -> String }
-trait ToJson   { fn to_json(Self) -> JsonValue }
+trait ToJson   { fn to_json(Self) -> @json.Json }
 ```
 
 Polymorphic methods reduce trait multiplication only for operations like “consume any value satisfying this bound”:
@@ -377,7 +399,7 @@ They do not replace target-specific conversions, because `fn[X] convert(Self) ->
 
 1. **Only define what you need.** In practice, the set of useful conversions is small.
 2. **Group by domain.** A serialization module defines `ToJson`, `ToBytes`, `ToXml`. A numeric module defines `ToInt`, `ToFloat`.
-3. **Prefer a universal representation.** Route through a common intermediate (like `Value` or `JsonValue`) rather than defining N² direct conversions.
+3. **Prefer a universal representation.** Route through a common intermediate (like `Value` or `@json.Json`) rather than defining N² direct conversions.
 4. **Use polymorphic methods for uniform consumers.** For example, a logger can accept any `X : Show` instead of defining `log_int`, `log_string`, etc.
 
 ### When to use
@@ -480,9 +502,12 @@ struct LspLayout     { layout : Layout[LspAnn] }          // A = LspAnn
 All three can satisfy the same Finally Tagless interpreter trait with one method per AST constructor. See the `moonbit-expression-problem` skill for `TermSym` / `replay` in full. `replay(term)` is a function whose return type is resolved by type ascription at the call site, so it works with any of the three wrapper structs:
 
 ```moonbit
-let pretty = (replay(term) : PrettyLayout).layout   // Layout[SyntaxCategory]
-let editor = (replay(term) : EditorLayout).layout    // Layout[EditorAnn]
-let lsp    = (replay(term) : LspLayout).layout       // Layout[LspAnn]
+fn replay_layouts(term : Term) -> (Layout[SyntaxCategory], Layout[EditorAnn], Layout[LspAnn]) {
+  let pretty = (replay(term) : PrettyLayout).layout
+  let editor = (replay(term) : EditorLayout).layout
+  let lsp = (replay(term) : LspLayout).layout
+  (pretty, editor, lsp)
+}
 ```
 
 ### Providing a default via trait
@@ -494,14 +519,13 @@ pub(open) trait Pretty {
   fn to_layout(Self) -> Layout[SyntaxCategory]   // default defunctionalization
 }
 
-// Method syntax for the common case
-term.to_layout()
-
-// Explicit TermSym path for richer annotations (see moonbit-expression-problem)
-(replay(term) : EditorLayout).layout
+// After implementing Pretty for Term
+fn pretty_layout(term : Term) -> Layout[SyntaxCategory] {
+  Pretty::to_layout(term)
+}
 ```
 
-`Term` itself satisfies `Pretty`, giving the common `SyntaxCategory` annotation a convenient method layer. `EditorLayout` and `LspLayout` do *not* satisfy `Pretty` because their `Layout[A]` return types differ. Callers reach them by choosing a concrete result type such as `EditorLayout`. If you are not using Finally Tagless, the struct-per-annotation idea still applies; replace `replay` with whatever polymorphic construction mechanism fits your codebase.
+`Term` itself satisfies `Pretty`, giving callers a direct path to the common `SyntaxCategory` annotation. To offer `term.to_layout()` as well, add `extend Term with Pretty::{to_layout}`. `EditorLayout` and `LspLayout` do *not* satisfy `Pretty` because their `Layout[A]` return types differ. Callers reach them by choosing a concrete result type such as `EditorLayout`. If you are not using Finally Tagless, the struct-per-annotation idea still applies; replace `replay` with whatever polymorphic construction mechanism fits your codebase.
 
 ### Key insight
 
@@ -523,8 +547,6 @@ Before designing a trait abstraction, verify the language can express it:
 3. **Check what is duplicated.** Often the "duplication" is thin forwarding methods (10 lines each), while the real logic is already shared in a backing struct. Extracting capability traits for the shared interface (e.g. `apply_control`) is worthwhile; forcing a trait over structurally different methods is not.
 4. **Prefer capability traits over monolithic unification.** If only some methods can be unified, extract those into a small trait and leave the rest as concrete methods. Partial wins are still wins.
 
-MoonBit traits have no associated types, no default methods, and no trait-level type parameters. They do have method-local type parameters.
-
 ## Anti-patterns
 
 ### Over-sized traits
@@ -532,7 +554,7 @@ MoonBit traits have no associated types, no default methods, and no trait-level 
 ```moonbit
 // Avoid: too many responsibilities, hard to implement partially
 trait DatabaseConnection {
-  fn query(Self, String) -> Result
+  fn query(Self, String) -> Result[Array[String], String]
   fn insert(Self, String, Bytes) -> Bool
   fn delete(Self, String, Int) -> Bool
   fn begin_transaction(Self) -> Self
@@ -562,7 +584,7 @@ trait ParserLike {
 
 Prefer one of:
 
-- A fixed output trait (`fn parse_json(Self, String) -> JsonValue`)
+- A fixed output trait (`fn parse_json(Self, String) -> @json.Json`)
 - A generic function/record (`Parser[T]` as a struct, not a trait)
 - A callback/factory supplied by the caller
 - A defunctionalized wrapper per output family
@@ -594,13 +616,15 @@ Pattern 7 (Newtypes) gives the concept; this section gives the MoonBit implement
 ### Basic opaque type
 
 ```moonbit
+#derive(Debug, Eq)
 pub(all) struct Pos {
   priv value : Int   // hidden from outside
-} derive(Debug, Eq)
+}
 
+#derive(Debug)
 suberror PosError {
   NegativePos
-} derive(Debug)
+}
 
 pub fn Pos::Pos(value : Int) -> Pos raise PosError {
   guard value >= 0 else { raise NegativePos }
@@ -631,5 +655,8 @@ pub fn Pos::value(self : Pos) -> Int { self.value }
 Use transparent types when internals should be public, no invariants to enforce, or used only internally.
 
 ## See also
+
+- [MoonBit method and trait reference](https://docs.moonbitlang.com/en/latest/language/methods.html)
+- [MoonBit v0.10.19 syntax and core changes](https://www.moonbitlang.com/updates/2026/11/05/index)
 
 - **`moonbit-expression-problem`** — for extensible data + operations (Finally Tagless, Two-Layer Architecture, Function Records). Use when the question is "how do I add new variants AND new operations?" rather than "how do I design a trait API?"

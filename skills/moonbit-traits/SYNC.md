@@ -1,6 +1,6 @@
 # Sync Info
 
 - **Source:** `vendor/dowdiness/moonbit-skills/moonbit-traits`
-- **Git SHA:** `2bcfff01acce879d0d2420060d0a7afafdea713d`
-- **Synced:** 2026-06-21
+- **Git SHA:** `aeb20e3c8e1f2716ee0c75c83c74a0d6031f2575`
+- **Synced:** 2026-11-30
 

@@ -1,6 +1,6 @@
 # Sync Info
 
 - **Source:** `vendor/dowdiness/loom/skills/loom`
-- **Git SHA:** `752416e7013be5125ce9ff7807da43f36bf7978f`
-- **Synced:** 2026-06-21
+- **Git SHA:** `c5abd0b6955a6dcccca51d9588a6e1e3869d80a8`
+- **Synced:** 2026-12-09
 

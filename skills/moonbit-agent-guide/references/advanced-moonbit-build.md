@@ -1,10 +1,12 @@
 ## Conditional Compilation
 
-Target specific backends/modes in `moon.pkg.json`:
+Target specific backends/modes in `moon.pkg`. Legacy `moon.pkg.json` files remain supported; use the current format for new examples.
 
-```json
-{
-  "targets": {
+The configuration examples below are independent. When combining them in one package, merge their fields into a single `options(...)` block.
+
+```moonbit
+options(
+  targets: {
     "wasm_only.mbt": ["wasm"],
     "js_only.mbt": ["js"],
     "debug_only.mbt": ["debug"],
@@ -12,7 +14,7 @@ Target specific backends/modes in `moon.pkg.json`:
     "not_js.mbt": ["not", "js"], // for nonjs backend
     "complex.mbt": ["or", ["and", "wasm", "release"], ["and", "js", "debug"]] // more complex conditions
   }
-}
+)
 ```
 
 **Available conditions:**
@@ -23,15 +25,34 @@ Target specific backends/modes in `moon.pkg.json`:
 
 ## Link Configuration
 
-### Basic Linking
+### Package Type and Exports
 
-```json
-{
-  "link": true, // Enable linking for this package
-  // OR for advanced cases:
-  "link": {
+Declare `pkgtype(kind: "foreign_library")` in `moon.pkg` when exporting functions for a foreign host. Use `pkgtype(kind: "executable")` for a program with `main`; `library` is the default for ordinary MoonBit packages. Choose one kind per package. The old `options(link: true)` and `options("is-main": true)` forms are legacy.
+
+Prefer `#export_name` for new exports:
+
+```moonbit
+pkgtype(kind: "foreign_library")
+```
+
+```mbt nocheck
+///|
+#export_name("increment")
+pub fn increment(value : Int32) -> Int32 {
+  value + 1
+}
+```
+
+The exported function must be public, non-generic, and have no optional parameters. Export names currently must be unique C identifiers, even for Wasm and JavaScript. Exports belong to the artifact-producing package: wrap dependency functions there if they must be exported. Native static/shared library output is not currently supported; validate foreign-library artifacts on Wasm or JavaScript.
+
+### Backend Link Options
+
+Keep backend-specific settings in `options(link: { ... })`. This object configures linking rather than selecting the package type. Legacy `exports` lists remain supported, but use `#export_name` for new exports.
+
+```moonbit
+options(
+  link: {
     "wasm": {
-      "exports": ["hello", "foo:bar"], // Export functions
       "heap-start-address": 1024, // Memory layout
       "import-memory": {
         // Import external memory
@@ -41,12 +62,10 @@ Target specific backends/modes in `moon.pkg.json`:
       "export-memory-name": "memory" // Export memory with name
     },
     "wasm-gc": {
-      "exports": ["hello"],
       "use-js-builtin-string": true, // JS String Builtin support
       "imported-string-constants": "_" // String namespace
     },
     "js": {
-      "exports": ["hello"],
       "format": "esm" // "esm", "cjs", or "iife"
     },
     "native": {
@@ -55,45 +74,39 @@ Target specific backends/modes in `moon.pkg.json`:
       "cc-link-flags": "-s" // Link flags
     }
   }
-}
+)
 ```
 
 ## Warning Control
 
-Disable specific warnings in `moon.mod.json` or `moon.pkg.json`:
+Disable specific warnings in `moon.pkg`:
 
-```json
-{
-  "warn-list": "-2-29" // Disable unused variable (2) & unused package (29)
-}
+```moonbit
+warnings = "-unused_value-unused_package"
 ```
 
-**Common warning numbers:**
+**Common warning names:**
 
-- `1` - Unused function
-- `2` - Unused variable
-- `11` - Partial pattern matching
-- `12` - Unreachable code
-- `29` - Unused package
+- `unused_value` - Unused function or variable
+- `partial_match` - Partial pattern matching
+- `unreachable_code` - Unreachable code
+- `unused_package` - Unused package
 
-Use `moonc build-package -warn-help` to see all available warnings.
+Use `moon explain --diagnostic` to list warnings and `moon explain --diagnostic <name>` for details. Use `--deny-warn` on validation commands to make enabled warnings fail the build. Legacy JSON configurations use `"warn-list"` instead of `warnings`.
 
 ## Pre-build Commands
 
-Embed external files as MoonBit code:
+Declare a reusable rule and apply it with `dev_build` in `moon.pkg` to embed external files as MoonBit code:
 
-```json
-{
-  "pre-build": [
-    {
-      "input": "data.txt",
-      "output": "embedded.mbt",
-      "command": ":embed -i $input -o $output --name data --text"
-    },
-    ... // more embed commands
-  ]
-}
+```moonbit
+rule(
+  name: "embed-text",
+  command: ":embed -i $input -o $output --name data --text",
+)
+dev_build(rule: "embed-text", input: "data.txt", output: "embedded.mbt")
 ```
+
+Paths are relative to the module root. These commands run during package development, not when downstream users build the package as a dependency. Commit generated outputs for downstream builds. The old JSON `"pre-build"` configuration is deprecated.
 
 Generated code example:
 

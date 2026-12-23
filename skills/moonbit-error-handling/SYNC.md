@@ -1,6 +1,6 @@
 # Sync Info
 
 - **Source:** `vendor/dowdiness/moonbit-skills/moonbit-error-handling`
-- **Git SHA:** `8d140c235423b9071ffc57d3dccd8e336323f2d8`
-- **Synced:** 2026-11-30
+- **Git SHA:** `5499ba54234de2eed9439bb98a3c64149054710f`
+- **Synced:** 2026-12-23
 

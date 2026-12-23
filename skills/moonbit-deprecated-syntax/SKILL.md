@@ -135,7 +135,7 @@ These **hard removals** fail compilation instead of emitting warnings:
 type Frontier Array[Int]
 
 // REPLACEMENT — single-field tuple struct
-struct Frontier(Array[Int]) derive(Show, Eq)
+struct Frontier(Array[Int]) derive(Debug, Eq)
 ```
 
 ```moonbit

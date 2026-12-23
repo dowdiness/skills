@@ -27,7 +27,7 @@ Before starting any implementation:
 When implementing new code, be especially careful with:
 - **Tuple destructuring**: Use correct syntax `let (a, b) = tuple` not `let a, b = tuple`
 - **Labelled arguments**: Follow MoonBit conventions for named parameters
-- **Error handling**: Use Result types and pattern matching correctly
+- **Error handling**: Use a typed `raise` for failures that propagate; use `Result` when the outcome is stored or aggregated (see `moonbit-error-handling`)
 - **Error messages**: Ensure string formats in errors match test assertion expectations exactly
 
 ### 3. Deprecated syntax awareness

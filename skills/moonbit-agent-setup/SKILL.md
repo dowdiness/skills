@@ -20,7 +20,7 @@ Create project-level agent instructions for a MoonBit repository. Keep the core 
 Scan from the working directory:
 
 ```bash
-find . -name "moon.mod.json" -not -path "./.worktrees/*"
+find . \( -name "moon.mod" -o -name "moon.mod.json" \) -not -path "./.worktrees/*"
 find . \( -name "moon.pkg.json" -o -name "moon.pkg" \) -not -path "./.worktrees/*" -not -path "./.mooncakes/*"
 find . \( -name "*_test.mbt" -o -name "*_wbtest.mbt" -o -name "*_benchmark.mbt" \) -not -path "./.mooncakes/*" | head -20
 test -f .gitmodules && cat .gitmodules
@@ -51,7 +51,7 @@ Reference files:
 Every adapter should include the same project-specific information:
 
 - Project title and one-line purpose.
-- Module and package commands discovered from `moon.mod.json`.
+- Module and package commands discovered from `moon.mod` (or `moon.mod.json` in older modules).
 - MoonBit-specific gotchas tied to this project.
 - Documentation rules if `docs/` exists.
 - Development workflow rules that cannot be enforced mechanically.

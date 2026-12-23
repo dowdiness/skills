@@ -72,7 +72,7 @@ If the host agent supports delegated workers or parallel agent tasks, run the wo
 1. Write `docs/decisions-needed.md` using the Decisions-Needed format below — add new `needs-human-review` items, preserve existing human notes, remove items now classified as "done".
 2. If `prune_candidates` is non-empty: display the list with last-commit dates and ask "Prune these? [y/N]". If confirmed, run a mechanical prune worker to execute the pruning.
 
-**Release:** Run three review workers, in parallel when supported: changelog, api-review, doc-drift. Each uses its respective prompt template.
+**Release:** Run three review workers, in parallel when supported: changelog, api-review, doc-drift. Each uses its respective prompt template. Settle the version bump from both results: a breaking change in api-review makes it major, and a suggested minor becomes patch when api-review ran on current `.mbti` files and found no public API change.
 
 > **Re-run efficiency.** Before re-dispatching on a repeat run, check what changed since the last run: if `CHANGELOG.md` content and `*.mbti` are unchanged (e.g. the new commits are docs/markdown/comment-only), the `changelog` and `api-review` workers have byte-identical input and will return identical results — carry their prior output forward and re-run only the worker whose input actually changed (usually `doc-drift`). Re-running all three against an unchanged release tree is pure waste.
 
@@ -362,7 +362,7 @@ WORKFLOW:
 3. Group commits by conventional commit type (feat, fix, chore, docs, perf, refactor, test).
    For commits without conventional prefix, infer from message content.
 4. Draft user-facing changelog entries. Drop chore/internal commits unless they affect users.
-5. Suggest semantic version bump: feat → minor, fix → patch, BREAKING → major, only chore/docs → none.
+5. Suggest a version bump: BREAKING → major, a feat that adds to or changes the public API → minor, any other feat, fix, perf or refactor → patch, only chore/docs/test → none. Commit messages do not always show whether the public API changed: if unsure, suggest patch with bump_confidence "low".
 
 OUTPUT SCHEMA:
 {
@@ -589,7 +589,7 @@ Format for new items:
 ```
 ## Release Report
 
-changelog:  {STATUS}  ({N} commits → suggested bump: {minor/patch/none})
+changelog:  {STATUS}  ({N} commits → suggested bump: {major/minor/patch/none})
 api-review: {STATUS}  ({N} changes: {N} intentional, {N} needs review, {N} breaking)
 doc-drift:  {STATUS}  ({N} docs checked, {N} stale references)
 

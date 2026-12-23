@@ -109,7 +109,7 @@ This step exists to convert this session's *experience* into artifacts the next 
 | **New project memory** | Load-bearing project context (decision, deadline, stakeholder ask) that survives this work item. |
 | **Tooling/config update** | A hook, `settings.json` (user / project / local layer), dotfile, dependency pin, env var, install-script, or MCP/plugin setup gap. These are NOT skill edits — they're environment fixes. Choose the layer matching scope: `~/.claude/settings.json` for cross-project, `.claude/settings.json` for team-shared, `.claude/settings.local.json` for personal/local. Route via `/update-config` or edit directly. |
 | **Skill update** | An existing skill (including `/handoff` itself) had a gap, wrong default, or missing guardrail that this session exposed. → carry to Step 5. |
-| **New skill candidate** | A *repeated* workflow surfaced that no skill yet covers. Propose a *separate* `writing-skills` session — do not draft the skill inline as a `/handoff` micro-edit. |
+| **New skill candidate** | A *repeated* workflow surfaced that no skill yet covers. Propose a *separate* session for writing it (with a skill-authoring skill such as `skill-creator`, if one is installed) — do not draft the skill inline as a `/handoff` micro-edit. |
 | **Superseded decision** | Work made obsolete by mid-session direction change. Record what NOT to continue so the next session doesn't resurrect it. Often pairs with a "Don't conflate with" line in the next-prompt. |
 | **CLAUDE.md update** | A behavior-shaping rule. Layer follows scope: `~/.claude/CLAUDE.md` for global cross-project rules, repo `CLAUDE.md` for team-shared conventions, `~/.claude/projects/<slug>/CLAUDE.md` for personal project notes. High bar for global; lower for project-shared. |
 | **Discard** | Already covered by existing artifact, or too session-specific to be worth persisting. |
@@ -123,7 +123,7 @@ For each lesson classified as **Skill update**, **Tooling/config update**, or **
 For each candidate edit:
 
 1. **Name the skill and the gap.** Quote the session moment that exposed it ("when X happened, the skill said nothing / said Y which was wrong / lacked the guardrail that would have prevented Z"). Citing the moment preserves the *why* record — per design principle 8, a skill edit without its motivating evidence rots into folklore.
-2. **State the proposed edit concretely.** Prefer small targeted additions (one paragraph, one bullet, one guardrail line) over rewrites. If the skill needs structural surgery, that's a separate `writing-skills` session, not a `/handoff` micro-edit. Quote the exact old text → exact new text.
+2. **State the proposed edit concretely.** Prefer small targeted additions (one paragraph, one bullet, one guardrail line) over rewrites. If the skill needs structural surgery, that's a separate skill-writing session, not a `/handoff` micro-edit. Quote the exact old text → exact new text.
 3. **Get user approval before editing.** Skill files are durable cross-session changes; landing the wrong edit silently shapes future behavior. Present the diff and wait for explicit `yes` / `revise` / `skip`.
 4. **Apply approved edits** by artifact type:
    - **Skills:** Edit in place for skills outside this repo (e.g. `~/.claude/skills/<name>/SKILL.md`). Plugin-managed skills (under `~/.claude/plugins/cache/...`) are overwritten on plugin update — do *not* edit there; create a local override in `~/.claude/skills/<name>/` or surface upstream, and tell the user which path you took.

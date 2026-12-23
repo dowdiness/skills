@@ -90,9 +90,12 @@ the concrete failure modes and their fixes, not a general git tutorial.
 - **`fatal: '<default>' is already used by worktree`** fires when the
   default branch is checked out in another worktree (common with
   scheduler/secondary worktrees). The remote-side merge typically still
-  completes — add `--admin` if branch protection is what's actually
-  blocking the merge; otherwise just re-fetch and check out the default
-  branch locally afterward rather than retrying the merge.
+  completes — confirm with `gh pr view <N> --json state,mergedAt`, then
+  re-fetch and check out the default branch locally rather than retrying the
+  merge.
+- **If branch protection is what blocks the merge, stop and report it.**
+  `--admin` bypasses the protection, so use it only when the user has
+  explicitly authorized `--admin` for this merge.
 - **`--delete-branch` cleanup can fail on either end** when a worktree
   holds the head branch or the default branch, and remote-delete may or may
   not have already run before the failure. Either remove the PR-branch
@@ -110,8 +113,8 @@ the concrete failure modes and their fixes, not a general git tutorial.
   `StatusContext` rows (only `CheckRun` rows have `.name`); use `--jq
   '.statusCheckRollup[] | [(.status // .__typename), (.conclusion //
   .state), (.name // .context)] | @tsv'` instead. Neither API fallback runs
-  `--delete-branch`'s cleanup — do that manually once the merge is
-  confirmed landed.
+  `--delete-branch`'s cleanup — if the user asked for the branch to be
+  deleted, do that manually once the merge is confirmed landed.
 
 ## 5. Stacked PR merges (PR B's base = PR A's head)
 

@@ -29,8 +29,7 @@ Read the user's request and invoke the matching skill(s) below. If multiple skil
 | Skill | Purpose | When loaded |
 |-------|---------|-------------|
 | `moonbit-deprecated-syntax` | Full deprecated syntax reference table | Embedded in `moonbit-refactoring`; standalone for detailed lookup |
-| `moonbit-settings` | Claude Code config for MoonBit projects | Only on explicit "set up settings" requests |
-| `moonbit:moonbit-agent-guide` | General MoonBit workflow/tooling | Only on explicit "how to use moon" requests |
+| `moonbit-agent-guide` | General MoonBit workflow/tooling | Only on explicit "how to use moon" requests |
 
 ## Consolidation Notes
 

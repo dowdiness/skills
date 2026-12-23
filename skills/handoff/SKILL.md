@@ -95,7 +95,7 @@ This step exists to convert this session's *experience* into artifacts the next 
 
 - **Outcome**: did the session deliver its primary objective?
 - **Process fit (incl. rework cycles)**: did the workflow match task size? (over-engineered ceremony is just as much a miss as under-engineered cowboy work — cf. CLAUDE.md "Process Calibration") A single redo cycle is acceptable; ≥2 on the same artifact is signal the design wasn't right before implementation started.
-- **Token economy**: was history bloated by avoidable re-reads, loose subagent returns, exploratory tangents? (cf. CLAUDE.md "Session Length Discipline" + `feedback_token_economy`)
+- **Token economy**: was history bloated by avoidable re-reads, loose subagent returns, exploratory tangents? (cf. `feedback_token_economy`)
 - **Decision validation**: were judgment calls validated (Codex consult, brainstorm, AskUser) where the cost of being wrong warranted it?
 - **User alignment**: did the agent infer or ask correctly, avoid unwanted work, preserve trust? (A session can ship the code and still fail this axis if the user had to repeatedly redirect or reassert preferences.)
 - **Recoverability**: could a fresh session resume from durable artifacts (memory, git, the drafted next-prompt) *alone*, without this conversation? (Failing this axis means the handoff itself is broken even if the work succeeded.)
@@ -178,7 +178,7 @@ First step (per <pinned TODO entry or memory>):
 <The smallest concrete action that produces a decision-relevant signal>
 
 Discipline:
-- <Relevant skill names: moonbit-perf-investigation, systematic-debugging, etc.>
+- <Relevant skill names: moonbit-perf-investigation, diagnosing-bugs, etc.>
 - <Anti-patterns to avoid based on this session's lessons>
 ```
 

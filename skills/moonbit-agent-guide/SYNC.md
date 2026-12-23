@@ -1,6 +1,6 @@
 # Sync Info
 
 - **Source:** `vendor/moonbitlang/moonbit-agent-guide/moonbit-agent-guide`
-- **Git SHA:** `7fc203dfb9d0926c1b7d36ff02527cfdf4c8e442`
-- **Synced:** 2026-12-09
+- **Git SHA:** `b26f0f20d8c0b551d952a3a88b19a4bfdf462fdf`
+- **Synced:** 2026-12-23
 

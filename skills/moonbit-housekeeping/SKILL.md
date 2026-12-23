@@ -401,7 +401,12 @@ RULES:
 - Separate observations (what changed) from judgment (is it intentional).
 
 WORKFLOW:
-1. Run `moon info` then `git diff -- '*.mbti'` in ONE call.
+1. Run `git status --short -- '*.mbti'`.
+   - No output: run `moon info` then `git diff -- '*.mbti'` in ONE call.
+   - Any output: do not run `moon info`, because the revert in step 5 would discard those
+     uncommitted changes. Review `git diff HEAD -- '*.mbti'` instead, set "status" to "warn"
+     (or "fail" if a finding calls for it), and add "moon info not run: uncommitted .mbti
+     changes" to the "evidence" of every finding.
 2. Parse the diff to identify which packages changed. For each changed package:
    moon ide analyze <package_dir>/
    Symbols with "usage: 0" are potential dead code.
@@ -410,7 +415,7 @@ WORKFLOW:
    - Removed symbols: gone from diff + absent from analyze output
    - Usage counts reveal impact: removing a symbol with "usage: 15" is high-risk
 4. Check recent git log per file to understand intent.
-5. Run `git checkout -- '*.mbti'` after analysis to revert moon info changes.
+5. If step 1 ran `moon info`, run `git checkout -- '*.mbti'` to revert its changes. Otherwise skip this step.
 
 OUTPUT SCHEMA:
 {
